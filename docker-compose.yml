@@ -1,0 +1,152 @@
+
+services:
+  # PostgreSQL database
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: trustlens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: trustlens
+      POSTGRES_USER: trustlens_user
+      POSTGRES_PASSWORD: trustlens_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U trustlens_user -d trustlens
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ChromaDB vector database
+  chroma:
+    image: chromadb/chroma:1.5.9
+    container_name: trustlens-chroma
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8002:8000"
+    volumes:
+      - chroma_data:/data
+    healthcheck:
+      disable: true
+
+  # Ollama inference server
+  ollama:
+    image: ollama/ollama:latest
+    container_name: trustlens-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # Automatically provision required Ollama models
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: trustlens-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        echo "Provisioning TrustLens Ollama models..."
+        ollama pull llama3.2:1b
+        ollama pull nomic-embed-text
+        echo "All required models are available."
+        ollama list
+    restart: "no"
+
+  # Docling document processing service
+  docling:
+    build:
+      context: ./rag-ingestion
+      dockerfile: Dockerfile
+    container_name: trustlens-docling
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - docling_models:/models
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=5)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # FastAPI backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: trustlens-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://trustlens_user:trustlens_dev_password@db:5432/trustlens
+
+      URLHAUS_AUTH_KEY: ${URLHAUS_AUTH_KEY:-}
+
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: llama3.2:1b
+      OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+      OLLAMA_EMBEDDING_DIMENSIONS: 768
+      OLLAMA_TIMEOUT: 120
+      OLLAMA_KEEP_ALIVE: 10m
+      OLLAMA_TEMPERATURE: 0.1
+      OLLAMA_NUM_CTX: 2048
+      OLLAMA_NUM_PREDICT: 1000
+
+      DOCLING_BASE_URL: http://docling:8001
+      DOCLING_TIMEOUT: 300
+
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION_NAME: trustlens_knowledge
+      CHROMA_TIMEOUT: 30
+    depends_on:
+      db:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+      docling:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+
+  # Angular frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: trustlens-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  chroma_data:
+  ollama_data:
+  docling_models:

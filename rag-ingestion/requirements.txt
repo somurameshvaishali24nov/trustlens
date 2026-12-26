@@ -1,0 +1,4 @@
+docling-slim[format-pdf,format-office,format-web,feat-chunking]
+fastapi
+uvicorn[standard]
+python-multipart

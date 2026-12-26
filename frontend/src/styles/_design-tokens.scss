@@ -1,0 +1,49 @@
+:root {
+  // Brand colors
+  --tl-primary: #2563eb;
+  --tl-secondary: #06b6d4;
+  --tl-tertiary: #8b5cf6;
+
+  // Application backgrounds
+  --tl-bg: #f8fafc;
+  --tl-surface: #ffffff;
+  --tl-surface-secondary: #f1f5f9;
+
+  // Text
+  --tl-text-primary: #0f172a;
+  --tl-text-secondary: #64748b;
+  --tl-text-muted: #94a3b8;
+
+  // Borders
+  --tl-border: #e2e8f0;
+  --tl-border-strong: #cbd5e1;
+
+  // Risk indicators
+  --tl-risk-safe: #16a34a;
+  --tl-risk-low: #65a30d;
+  --tl-risk-medium: #d97706;
+  --tl-risk-high: #ea580c;
+  --tl-risk-critical: #dc2626;
+
+  // Typography
+  --tl-font-family: Inter, Roboto, sans-serif;
+
+  // Spacing
+  --tl-space-1: 4px;
+  --tl-space-2: 8px;
+  --tl-space-3: 12px;
+  --tl-space-4: 16px;
+  --tl-space-5: 20px;
+  --tl-space-6: 24px;
+  --tl-space-8: 32px;
+
+  // Shape
+  --tl-radius-sm: 6px;
+  --tl-radius-md: 10px;
+  --tl-radius-lg: 14px;
+  --tl-radius-xl: 20px;
+
+  // Shadows
+  --tl-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --tl-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
