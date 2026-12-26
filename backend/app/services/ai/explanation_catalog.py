@@ -154,6 +154,21 @@ FINDING_EXPLANATIONS: dict[str, FindingExplanation] = {
         ),
     ),
 
+    "BRAND_NAME_IN_SUBDOMAIN": FindingExplanation(
+        key_observations=(
+            "A configured trusted brand's name appears in the subdomain, but the registered domain is not one of its configured official domains.",
+        ),
+        potential_implications=(
+            "A brand name placed at the start of a hostname can make an unrelated domain appear to belong to that brand.",
+        ),
+        recommended_actions=(
+            "Check the registered domain at the end of the hostname and visit the brand through its independently verified official website.",
+        ),
+        limitations=(
+            "Legitimate third-party services can also put a brand name in a subdomain.",
+        ),
+    ),
+
     "POSSIBLE_LOOKALIKE_DOMAIN": FindingExplanation(
         key_observations=(
             "The registered domain label closely resembles the name of a configured trusted brand.",

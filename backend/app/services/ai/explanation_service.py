@@ -33,6 +33,14 @@ REQUIRED_AI_FIELDS = {
     "explanation",
 }
 
+# Constrains Ollama's output. The response is still validated below.
+EXPLANATION_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {"explanation": {"type": "string"}},
+    "required": ["explanation"],
+    "additionalProperties": False,
+}
+
 
 SYSTEM_PROMPT = """
 You are TrustLens, a cybersecurity findings explanation assistant.
@@ -208,6 +216,7 @@ def explain_url_scan(
         response_text = generate_chat_response(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
+            response_format=EXPLANATION_RESPONSE_SCHEMA,
         )
 
         parsed_response = json.loads(response_text)

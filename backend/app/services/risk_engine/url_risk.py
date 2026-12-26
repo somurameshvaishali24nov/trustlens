@@ -68,7 +68,11 @@ def assess_url_risk(scan: URLScanResult) -> RiskAssessment:
     # Rule 2: IP address used instead of a domain.
     try:
         ipaddress.ip_address(hostname)
+        is_ip_host = True
+    except ValueError:
+        is_ip_host = False
 
+    if is_ip_host:
         add_finding(
             code="IP_ADDRESS_HOST",
             title="URL uses an IP address",
@@ -79,9 +83,6 @@ def assess_url_risk(scan: URLScanResult) -> RiskAssessment:
             severity="medium",
             points=20,
         )
-
-    except ValueError:
-        pass
 
     # Rule 3: Internationalized domain name / punycode.
     if hostname.startswith("xn--") or ".xn--" in hostname:
@@ -150,10 +151,12 @@ def assess_url_risk(scan: URLScanResult) -> RiskAssessment:
             points=10,
         )
 
-    # Rule 7: No usable A or AAAA records.
+    # Rule 7: No usable A or AAAA records. An IP address needs none.
     dns_records = scan.domain_analysis.records
 
-    if not dns_records.get("A") and not dns_records.get("AAAA"):
+    if not is_ip_host and not (
+        dns_records.get("A") or dns_records.get("AAAA")
+    ):
         add_finding(
             code="NO_ADDRESS_RECORDS",
             title="No IP address records found",

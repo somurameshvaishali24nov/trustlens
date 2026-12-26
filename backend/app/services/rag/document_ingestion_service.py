@@ -8,6 +8,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.repositories.document_repository import (
     create_document_with_chunks,
+    delete_document,
+)
+from app.repositories.vector_repository import (
+    delete_document_chunks,
+    upsert_chunks,
 )
 from app.services.ai.embedding_service import generate_embeddings
 from starlette.concurrency import run_in_threadpool
@@ -40,6 +45,50 @@ def _generate_chunk_embeddings(
         embeddings.extend(generate_embeddings(texts))
 
     return embeddings
+
+
+def _index_document_chunks(
+    document: Any,
+    chunks: list[dict[str, Any]],
+) -> None:
+    """Add the saved chunks to ChromaDB, keyed by their PostgreSQL IDs."""
+
+    ids_by_index = {
+        record.chunk_index: record.id
+        for record in document.chunks
+    }
+
+    records = [
+        {
+            **chunk,
+            "id": ids_by_index[chunk["chunk_index"]],
+            "document_id": document.id,
+        }
+        for chunk in chunks
+    ]
+
+    for start in range(0, len(records), BATCH_SIZE):
+        upsert_chunks(records[start:start + BATCH_SIZE])
+
+
+def _discard_unindexed_document(db: Session, document: Any) -> None:
+    """Remove a document that could not be made searchable."""
+
+    document_id = document.id
+
+    try:
+        delete_document_chunks(document_id)
+    except Exception:
+        logger.exception(
+            "Could not remove vectors for document %s.", document_id
+        )
+
+    try:
+        delete_document(db, document)
+    except Exception:
+        logger.exception(
+            "Could not remove unindexed document %s.", document_id
+        )
 
 
 async def ingest_document(
@@ -160,7 +209,7 @@ async def ingest_document(
     }
 
     try:
-        return create_document_with_chunks(
+        document = create_document_with_chunks(
             db=db,
             filename=filename,
             file_type=extension.lstrip("."),
@@ -173,3 +222,19 @@ async def ingest_document(
         raise DocumentIngestionError(
             "Unable to save the processed document to the database."
         ) from exc
+
+    try:
+        await run_in_threadpool(
+            _index_document_chunks,
+            document,
+            normalized_chunks,
+        )
+
+    except Exception as exc:
+        logger.exception("Document indexing failed.")
+        _discard_unindexed_document(db, document)
+        raise DocumentIngestionError(
+            "Unable to index the document for search."
+        ) from exc
+
+    return document

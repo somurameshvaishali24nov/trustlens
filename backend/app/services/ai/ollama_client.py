@@ -8,9 +8,25 @@ class OllamaError(Exception):
     """Raised when Ollama cannot provide a valid response."""
 
 
+def build_generation_options() -> dict:
+    """Return the Ollama runtime options used for text generation."""
+
+    options = {
+        "temperature": settings.OLLAMA_TEMPERATURE,
+        "num_ctx": settings.OLLAMA_NUM_CTX,
+        "num_predict": settings.OLLAMA_NUM_PREDICT,
+    }
+
+    if settings.OLLAMA_NUM_THREAD > 0:
+        options["num_thread"] = settings.OLLAMA_NUM_THREAD
+
+    return options
+
+
 def generate_chat_response(
     system_prompt: str,
     user_prompt: str,
+    response_format: str | dict = "json",
 ) -> str:
 
     url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/chat"
@@ -18,7 +34,7 @@ def generate_chat_response(
     payload = {
         "model": settings.OLLAMA_MODEL,
         "stream": False,
-        "format": "json",
+        "format": response_format,
         "keep_alive": settings.OLLAMA_KEEP_ALIVE,
         "messages": [
             {
@@ -30,11 +46,7 @@ def generate_chat_response(
                 "content": user_prompt,
             },
         ],
-        "options": {
-            "temperature": settings.OLLAMA_TEMPERATURE,
-            "num_ctx": settings.OLLAMA_NUM_CTX,
-            "num_predict": settings.OLLAMA_NUM_PREDICT,
-        },
+        "options": build_generation_options(),
     }
 
     try:

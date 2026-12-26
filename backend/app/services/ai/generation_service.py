@@ -6,6 +6,7 @@ import httpx
 
 from app.core.config import settings
 from app.schemas.grounded_answer import GroundedAnswer
+from app.services.ai.ollama_client import build_generation_options
 from app.services.ai.answer_quality_validator import (
     validate_answer_wording,
     validate_answer_evidence_coverage,
@@ -217,11 +218,7 @@ Include citations for the summary and every substantive claim.
         ],
         "format": GroundedAnswer.model_json_schema(),
         "stream": False,
-        "options": {
-            "temperature": settings.OLLAMA_TEMPERATURE,
-            "num_ctx": settings.OLLAMA_NUM_CTX,
-            "num_predict": settings.OLLAMA_NUM_PREDICT,
-        },
+        "options": build_generation_options(),
     }
 
     url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/chat"

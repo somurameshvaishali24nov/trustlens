@@ -10,3 +10,6 @@ __pycache__/
 
 # IDE
 .idea/
+
+# graphify (regenerate with: graphify update .)
+graphify-out/

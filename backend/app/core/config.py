@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     OLLAMA_TEMPERATURE: float = 0.1
     OLLAMA_NUM_CTX: int = 2048
     OLLAMA_NUM_PREDICT: int = 1000
+    # CPU threads for generation; 0 lets Ollama decide.
+    OLLAMA_NUM_THREAD: int = 0
 
     # Docling document processing service
     DOCLING_BASE_URL: str = "http://localhost:8001"

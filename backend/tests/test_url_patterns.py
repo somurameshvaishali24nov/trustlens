@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.scanner.url_patterns import (
     analyze_url_patterns,
     detect_brand_impersonation,
@@ -65,3 +67,22 @@ def test_combines_url_pattern_findings():
     codes = [finding.code for finding in findings]
 
     assert "BRAND_NAME_IN_UNRELATED_DOMAIN" in codes
+
+@pytest.mark.parametrize(
+    ("hostname", "code"),
+    [
+        ("paypal.xyz", "BRAND_NAME_IN_UNRELATED_DOMAIN"),
+        ("paypal.com.account-check.com", "BRAND_NAME_IN_SUBDOMAIN"),
+        ("secure-paypal.example-host.net", "BRAND_NAME_IN_SUBDOMAIN"),
+    ],
+)
+def test_detects_brand_outside_official_domain(hostname, code):
+    assert [f.code for f in detect_brand_impersonation(hostname)] == [code]
+
+
+@pytest.mark.parametrize(
+    "hostname",
+    ["www.google.co.uk", "amazon.in", "apple.google.com", "example.com"],
+)
+def test_does_not_flag_official_or_unrelated_domains(hostname):
+    assert detect_brand_impersonation(hostname) == []

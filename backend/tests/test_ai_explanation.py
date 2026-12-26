@@ -391,3 +391,27 @@ def test_accepts_ai_response_without_risk_classification():
         assessment,
     )
 
+
+
+def test_requests_schema_constrained_output(monkeypatch):
+    captured = {}
+
+    def mock_generate_chat_response(**kwargs):
+        captured.update(kwargs)
+        return json.dumps({"explanation": "The URL uses an IP address."})
+
+    monkeypatch.setattr(
+        explanation_service,
+        "generate_chat_response",
+        mock_generate_chat_response,
+    )
+
+    explanation_service.explain_url_scan(
+        sample_ip_scan(),
+        assessment_with_findings(),
+        sample_intelligence(),
+    )
+
+    schema = captured["response_format"]
+    assert schema["required"] == ["explanation"]
+    assert schema["additionalProperties"] is False

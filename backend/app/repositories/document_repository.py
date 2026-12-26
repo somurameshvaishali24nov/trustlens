@@ -53,3 +53,13 @@ def create_document_with_chunks(
     except Exception:
         db.rollback()
         raise
+
+
+def delete_document(db: Session, document: Document) -> None:
+    """Delete a document and, through the cascade, its chunks."""
+    try:
+        db.delete(document)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise

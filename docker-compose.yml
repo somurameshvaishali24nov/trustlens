@@ -109,11 +109,14 @@ services:
       OLLAMA_MODEL: llama3.2:1b
       OLLAMA_EMBEDDING_MODEL: nomic-embed-text
       OLLAMA_EMBEDDING_DIMENSIONS: 768
-      OLLAMA_TIMEOUT: 120
+      # A full RAG answer can exceed 120 s on CPU.
+      OLLAMA_TIMEOUT: 300
       OLLAMA_KEEP_ALIVE: 10m
       OLLAMA_TEMPERATURE: 0.1
       OLLAMA_NUM_CTX: 2048
       OLLAMA_NUM_PREDICT: 1000
+      # Set to the number of physical CPU cores; 0 lets Ollama decide.
+      OLLAMA_NUM_THREAD: ${OLLAMA_NUM_THREAD:-6}
 
       DOCLING_BASE_URL: http://docling:8001
       DOCLING_TIMEOUT: 300

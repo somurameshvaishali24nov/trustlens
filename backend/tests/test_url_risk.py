@@ -105,3 +105,12 @@ def test_risk_level_thresholds(score, expected_level):
         level = "low"
 
     assert level == expected_level
+
+def test_ip_address_is_not_penalized_for_missing_dns_records():
+    scan = make_scan("https://93.184.216.34/", "93.184.216.34")
+    scan.domain_analysis.records = {"A": [], "AAAA": []}
+
+    result = assess_url_risk(scan)
+
+    assert [f.code for f in result.findings] == ["IP_ADDRESS_HOST"]
+    assert result.score == 20

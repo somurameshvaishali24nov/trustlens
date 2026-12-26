@@ -9,12 +9,21 @@ from app.schemas.risk import RiskFinding
 
 # A small initial reference list. Expand this with a maintained
 # threat-intelligence source in a later milestone.
+# Official domains include common regional ones; the list is not exhaustive.
 TRUSTED_BRANDS = {
-    "paypal": ["paypal.com"],
-    "google": ["google.com"],
+    "paypal": ["paypal.com", "paypal.me"],
+    "google": [
+        "google.com", "google.org", "google.co.uk", "google.co.in",
+        "google.ca", "google.de", "google.fr", "google.co.jp",
+        "google.com.au", "google.com.br",
+    ],
     "microsoft": ["microsoft.com"],
     "apple": ["apple.com"],
-    "amazon": ["amazon.com"],
+    "amazon": [
+        "amazon.com", "amazon.co.uk", "amazon.in", "amazon.ca",
+        "amazon.de", "amazon.fr", "amazon.co.jp", "amazon.com.au",
+        "amazon.com.br",
+    ],
     "facebook": ["facebook.com"],
     "instagram": ["instagram.com"],
     "netflix": ["netflix.com"],
@@ -51,15 +60,16 @@ def detect_brand_impersonation(hostname: str) -> list[RiskFinding]:
     extracted = extract_domain(hostname)
     domain_label = extracted.domain.lower()
 
-    if domain_label in TRUSTED_BRANDS:
+    if any(
+        registered_domain in official_domains
+        for official_domains in TRUSTED_BRANDS.values()
+    ):
         return []
 
+    subdomain_words = set(re.split(r"[.-]", extracted.subdomain.lower()))
     findings = []
 
-    for brand, official_domains in TRUSTED_BRANDS.items():
-        if registered_domain in official_domains:
-            continue
-
+    for brand in TRUSTED_BRANDS:
         # Detect a brand name embedded in an unrelated registered domain.
         if brand in domain_label:
             findings.append(
@@ -84,7 +94,7 @@ def detect_brand_impersonation(hostname: str) -> list[RiskFinding]:
             brand,
         ).ratio()
 
-        if similarity >= 0.80 and domain_label != brand:
+        if similarity >= 0.80:
             findings.append(
                 RiskFinding(
                     code="POSSIBLE_LOOKALIKE_DOMAIN",
@@ -95,6 +105,24 @@ def detect_brand_impersonation(hostname: str) -> list[RiskFinding]:
                     ),
                     severity="high",
                     points=25,
+                )
+            )
+            continue
+
+        # Detect a brand name placed in front of an unrelated domain,
+        # such as paypal.com.example.net.
+        if brand in subdomain_words:
+            findings.append(
+                RiskFinding(
+                    code="BRAND_NAME_IN_SUBDOMAIN",
+                    title="Brand name in a subdomain",
+                    description=(
+                        f"The subdomain contains the name '{brand}', but the "
+                        f"registered domain is '{registered_domain}'. "
+                        "This may indicate brand impersonation."
+                    ),
+                    severity="medium",
+                    points=20,
                 )
             )
 

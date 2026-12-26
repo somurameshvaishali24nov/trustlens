@@ -150,3 +150,14 @@ def test_rejects_empty_response_content(monkeypatch):
             system_prompt="Test",
             user_prompt="Test",
         )
+
+
+@pytest.mark.parametrize("num_thread", [0, 6])
+def test_thread_option_is_sent_only_when_configured(monkeypatch, num_thread):
+    monkeypatch.setattr(
+        ollama_client.settings, "OLLAMA_NUM_THREAD", num_thread
+    )
+
+    options = ollama_client.build_generation_options()
+
+    assert options.get("num_thread") == (num_thread or None)
