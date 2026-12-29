@@ -1,0 +1,27 @@
+:host { display: block; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--tl-border);
+  border-radius: var(--tl-radius-sm);
+
+  button {
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--tl-text-2);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] { background: var(--tl-surface-2); color: var(--tl-text); font-weight: 600; }
+}
+
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.totals strong { display: block; font-size: 26px; line-height: 1.2; }
+.totals span { color: var(--tl-text-2); font-size: 13px; }
+
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; align-items: start; }

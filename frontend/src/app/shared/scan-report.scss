@@ -1,0 +1,88 @@
+.report { display: flex; flex-direction: column; gap: 16px; }
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+  border-top: 3px solid var(--level, var(--tl-border));
+}
+
+.verdict {
+  flex: 1;
+  min-width: 260px;
+
+  h2 { margin: 4px 0 6px; font-size: 21px; letter-spacing: -0.01em; }
+  p { margin: 0 0 14px; color: var(--tl-text-2); }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(96px, max-content) 1fr;
+  gap: 7px 18px;
+  margin: 0;
+  font-size: 14px;
+}
+dt { color: var(--tl-text-2); }
+dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+.finding {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  background: var(--tl-input);
+  border: 1px solid var(--tl-border);
+  border-left: 3px solid var(--level);
+  border-radius: var(--tl-radius-sm);
+
+  &:last-child { margin-bottom: 0; }
+  p { margin: 5px 0; color: var(--tl-text-2); font-size: 14px; }
+  code { font-family: var(--tl-mono); font-size: 12px; }
+}
+
+.finding-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.points { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  p { margin: 0; }
+  lucide-icon, .spinner { flex-shrink: 0; margin-top: 2px; color: var(--tl-accent); }
+}
+
+.tags, .dns > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags { margin-top: 12px; }
+
+.tags span, .dns code {
+  padding: 2px 8px;
+  border: 1px solid var(--tl-border);
+  border-radius: 6px;
+  background: var(--tl-input);
+  font-size: 12px;
+}
+
+.dns {
+  display: flex;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tl-border);
+
+  > strong { width: 52px; flex-shrink: 0; font-size: 13px; }
+  > div { min-width: 0; }
+  code { font-family: var(--tl-mono); overflow-wrap: anywhere; }
+}
+
+h4 { margin: 14px 0 6px; font-size: 13px; }
+ul, ol { margin: 0; padding-left: 20px; font-size: 14px; }
+li { margin-bottom: 6px; }
+.explanation { margin: 0 0 4px; line-height: 1.65; }
+.limitations ul { color: var(--tl-text-2); }

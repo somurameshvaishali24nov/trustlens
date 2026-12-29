@@ -1,0 +1,83 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Investigations</h1>
+      <p>Every URL analysis, newest first.</p>
+    </div>
+    <button type="button" class="btn" (click)="history.refresh()" [disabled]="history.loading()">
+      <lucide-icon [img]="icons.RefreshCw" [size]="15" /> Refresh
+    </button>
+  </header>
+
+  <section class="panel">
+    <div class="filters">
+      <label class="search">
+        <lucide-icon [img]="icons.Search" [size]="16" />
+        <input type="search" placeholder="Filter by URL or domain" aria-label="Filter by URL or domain"
+               [value]="query()" (input)="query.set($any($event.target).value)" />
+      </label>
+      <select class="field" aria-label="Filter by risk level" (change)="level.set($any($event.target).value)">
+        <option value="">All risk levels</option>
+        @for (option of levels; track option) { <option [value]="option">{{ option }}</option> }
+      </select>
+      <span class="muted small" role="status">{{ filtered().length }} of {{ history.scans().length }}</span>
+    </div>
+
+    @if (history.error()) {
+      <div class="alert" role="alert">{{ history.error() }}</div>
+    }
+
+    @if (!history.loaded()) {
+      <div class="empty" role="status"><span class="spinner"></span> Loading investigations…</div>
+    } @else if (visible().length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>URL / domain</th><th>Severity</th><th>Score</th><th>Findings</th>
+              <th>Threat intel</th><th>Status</th><th>Scanned</th><th><span class="sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (scan of visible(); track scan.id) {
+              <tr>
+                <td class="url">
+                  <a [routerLink]="['/investigations', scan.id]">{{ scan.target }}</a>
+                  <small class="muted">{{ hostname(scan) }}</small>
+                </td>
+                <td><span class="badge" [attr.data-level]="scan.risk_level">{{ scan.risk_level ?? 'unrated' }}</span></td>
+                <td>{{ scan.risk_score ?? '—' }}</td>
+                <td>{{ findingCount(scan) }}</td>
+                <td>{{ intel(scan) }}</td>
+                <td class="cap">{{ scan.status }}</td>
+                <td class="nowrap">{{ scan.created_at | date: 'MMM d, y, h:mm a' }}</td>
+                <td>
+                  <a class="link" [routerLink]="['/investigations', scan.id]" [attr.aria-label]="'View report for scan ' + scan.id">
+                    <lucide-icon [img]="icons.Eye" [size]="17" />
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pages() > 1) {
+        <div class="pager">
+          <button type="button" class="btn" aria-label="Previous page" [disabled]="page() === 0" (click)="page.set(page() - 1)">
+            <lucide-icon [img]="icons.ChevronLeft" [size]="16" />
+          </button>
+          <span class="muted small">Page {{ page() + 1 }} of {{ pages() }}</span>
+          <button type="button" class="btn" aria-label="Next page" [disabled]="page() >= pages() - 1" (click)="page.set(page() + 1)">
+            <lucide-icon [img]="icons.ChevronRight" [size]="16" />
+          </button>
+        </div>
+      }
+    } @else {
+      <div class="empty">
+        <p>{{ history.scans().length ? 'No investigations match these filters.' : 'No investigations yet.' }}</p>
+        @if (!history.scans().length) { <a class="btn primary" routerLink="/scanner">Scan a URL</a> }
+      </div>
+    }
+  </section>
+</div>

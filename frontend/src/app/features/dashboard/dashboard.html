@@ -1,0 +1,148 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Welcome back{{ preferences.firstName() ? ', ' + preferences.firstName() : '' }}</h1>
+      <p>Your AI-assisted URL threat intelligence workspace.</p>
+    </div>
+  </header>
+
+  @if (history.error()) {
+    <div class="alert" role="alert">
+      {{ history.error() }}
+      <button type="button" class="btn" (click)="history.refresh()">Retry</button>
+    </div>
+  }
+
+  <section class="metrics" aria-label="Key metrics">
+    @for (metric of metrics(); track metric.label) {
+      <article class="panel metric" [style.--tone]="metric.color">
+        <span class="metric-icon"><lucide-icon [img]="metric.icon" [size]="21" /></span>
+        <div>
+          <strong>
+            @if (!history.loaded() || metric.value === null) { — }
+            @else { {{ metric.value | number: '1.0-1' }}{{ metric.percent ? '%' : '' }} }
+          </strong>
+          <span>{{ metric.label }}</span>
+          <small>{{ metric.hint }}</small>
+        </div>
+        <div class="metric-side">
+          @if (metric.delta !== null) {
+            <small title="Change against the previous 30 days">{{ metric.delta > 0 ? '↑' : metric.delta < 0 ? '↓' : '' }} {{ metric.delta }}%</small>
+          }
+          <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+            <polyline [attr.points]="metric.points" />
+          </svg>
+        </div>
+      </article>
+    }
+  </section>
+
+  <div class="grid">
+    <section class="panel analyze">
+      <div class="analyze-head">
+        <lucide-icon [img]="icons.Zap" [size]="26" />
+        <div>
+          <h2>Quick URL analysis</h2>
+          <p class="muted small">DNS records, risk rules, URLhaus lookup and an AI explanation.</p>
+        </div>
+      </div>
+
+      <app-url-form [(target)]="target" [loading]="runner.loading()" [invalid]="!!runner.error()" (analyze)="analyze($event)" />
+
+      @if (runner.error()) { <div class="alert" role="alert">{{ runner.error() }}</div> }
+
+      @if (runner.loading()) {
+        <div class="result empty" role="status"><span class="spinner"></span> Analyzing URL…</div>
+      } @else if (featured(); as scan) {
+        <div class="result">
+          <app-risk-gauge [score]="scan.risk_score" [level]="scan.risk_level" />
+
+          <div class="result-main">
+            <span class="muted small">{{ runner.scan() ? 'Latest result' : 'Most recent scan' }}</span>
+            <p>{{ scan.summary }}</p>
+            <dl>
+              <dt>URL</dt><dd class="mono">{{ scan.target }}</dd>
+              <dt>Scanned</dt><dd>{{ scan.created_at | date: 'medium' }}</dd>
+            </dl>
+          </div>
+
+          <div class="result-side">
+            <h3>Key findings</h3>
+            <ul>
+              @for (finding of featuredFindings(); track finding.code) {
+                <li [attr.data-level]="finding.severity"><i></i>{{ finding.title }}</li>
+              } @empty {
+                <li data-level="low"><i></i>No configured risk indicators</li>
+              }
+            </ul>
+            <a class="btn" [routerLink]="['/investigations', scan.id]">
+              View report <lucide-icon [img]="icons.ArrowRight" [size]="15" />
+            </a>
+          </div>
+        </div>
+      } @else if (history.loaded()) {
+        <div class="result empty">No scans yet. Analyze a URL to see its result here.</div>
+      }
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <div class="panel-head"><h2>Scan activity</h2><span class="muted small">Last 30 days</span></div>
+        <app-trend-chart [dates]="trendDates()" [series]="trend()" />
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Risk distribution</h2></div>
+        <app-risk-distribution [counts]="summary().byLevel" />
+      </section>
+    </div>
+  </div>
+
+  <div class="lists">
+    <section class="panel">
+      <div class="panel-head">
+        <h2><lucide-icon [img]="icons.ClipboardList" [size]="17" /> Recent investigations</h2>
+        <a class="link" routerLink="/investigations">View all <lucide-icon [img]="icons.ArrowRight" [size]="14" /></a>
+      </div>
+      @for (scan of recent(); track scan.id) {
+        <a class="row" [routerLink]="['/investigations', scan.id]">
+          <span class="row-main">{{ scan.target }}</span>
+          <span class="badge" [attr.data-level]="scan.risk_level">{{ scan.risk_level ?? 'unrated' }}</span>
+          <time class="muted small">{{ timeAgo(scan.created_at) }}</time>
+        </a>
+      } @empty {
+        <div class="empty">No investigations yet.</div>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2><lucide-icon [img]="icons.ChartColumn" [size]="17" /> Top threat indicators</h2>
+        <a class="link" routerLink="/reports">Reports <lucide-icon [img]="icons.ArrowRight" [size]="14" /></a>
+      </div>
+      @for (threat of threats(); track threat.code) {
+        <div class="threat" [attr.data-level]="threat.severity">
+          <div><span>{{ threat.title }}</span><b>{{ threat.share | number: '1.0-0' }}%</b></div>
+          <div class="bar"><i [style.width.%]="threat.share"></i></div>
+        </div>
+      } @empty {
+        <div class="empty">No findings recorded.</div>
+      }
+      @if (threats().length) { <p class="muted small">Share of all scans raising each indicator.</p> }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2><lucide-icon [img]="icons.ShieldAlert" [size]="17" /> Recent security findings</h2>
+      </div>
+      @for (item of findings(); track item.scanId + item.finding.code) {
+        <a class="row stacked" [routerLink]="['/investigations', item.scanId]" [attr.data-level]="item.finding.severity">
+          <span>{{ item.finding.title }}</span>
+          <span class="badge">{{ item.finding.severity }}</span>
+          <small class="muted">{{ item.target }} · {{ timeAgo(item.createdAt) }}</small>
+        </a>
+      } @empty {
+        <div class="empty">No findings recorded.</div>
+      }
+    </section>
+  </div>
+</div>

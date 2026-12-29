@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -9,40 +8,35 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    loadComponent: () =>
-      import('./features/dashboard/dashboard').then(m => m.Dashboard)
+    title: 'Dashboard · TrustLens',
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard)
   },
-{
-  path: 'scanner',
-  loadComponent: () =>
-    import('./features/scanner/scanner').then(m => m.Scanner)
-},
+  {
+    path: 'scanner',
+    title: 'URL Scanner · TrustLens',
+    loadComponent: () => import('./features/scanner/scanner').then(m => m.Scanner)
+  },
   {
     path: 'investigations',
+    title: 'Investigations · TrustLens',
     loadComponent: () =>
-      import('./features/placeholder/placeholder').then(m => m.Placeholder),
-    data: {
-      title: 'Investigations',
-      description: 'Review and manage your security investigations.'
-    }
+      import('./features/investigations/investigations').then(m => m.Investigations)
+  },
+  {
+    path: 'investigations/:id',
+    title: 'Investigation report · TrustLens',
+    loadComponent: () =>
+      import('./features/investigations/investigation-detail').then(m => m.InvestigationDetail)
   },
   {
     path: 'reports',
-    loadComponent: () =>
-      import('./features/placeholder/placeholder').then(m => m.Placeholder),
-    data: {
-      title: 'Reports',
-      description: 'Review security reports and analysis results.'
-    }
+    title: 'Reports · TrustLens',
+    loadComponent: () => import('./features/reports/reports').then(m => m.Reports)
   },
   {
     path: 'settings',
-    loadComponent: () =>
-      import('./features/placeholder/placeholder').then(m => m.Placeholder),
-    data: {
-      title: 'Settings',
-      description: 'Manage your TrustLens workspace settings.'
-    }
+    title: 'Settings · TrustLens',
+    loadComponent: () => import('./features/settings/settings').then(m => m.Settings)
   },
   {
     path: '**',

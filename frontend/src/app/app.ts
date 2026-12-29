@@ -1,18 +1,73 @@
+import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient } from '@angular/common/http';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChartColumn, ClipboardList, LayoutDashboard, LucideAngularModule, Menu,
+  PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings, ShieldCheck
+} from 'lucide-angular';
+import { of, timer } from 'rxjs';
+import { catchError, filter, map, switchMap } from 'rxjs/operators';
 
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { PreferencesService } from './core/services/preferences.service';
+import { BrandMark } from './shared/brand-mark';
+
+type ApiState = 'checking' | 'online' | 'offline';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule, BrandMark],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App {
-  protected sidebarCollapsed = false;
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  protected readonly preferences = inject(PreferencesService);
+
+  protected readonly icons = {
+    Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck
+  };
+
+  protected readonly navigation = [
+    { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { path: '/scanner', label: 'URL Scanner', icon: ScanSearch },
+    { path: '/investigations', label: 'Investigations', icon: ClipboardList },
+    { path: '/reports', label: 'Reports', icon: ChartColumn },
+    { path: '/settings', label: 'Settings', icon: Settings }
+  ];
+
+  protected readonly menuOpen = signal(false);
+  protected readonly apiState = signal<ApiState>('checking');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.menuOpen.set(false));
+
+    afterNextRender(() => {
+      timer(0, 30_000)
+        .pipe(
+          switchMap(() =>
+            this.http.get('/api/v1/health').pipe(
+              map((): ApiState => 'online'),
+              catchError(() => of<ApiState>('offline'))
+            )
+          ),
+          takeUntilDestroyed(destroyRef)
+        )
+        .subscribe(state => this.apiState.set(state));
+    });
+  }
 
   protected toggleSidebar(): void {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+    this.preferences.update({ sidebarCollapsed: !this.preferences.value().sidebarCollapsed });
+  }
+
+  protected search(event: Event, term: string): void {
+    event.preventDefault();
+    this.router.navigate(['/investigations'], { queryParams: { q: term.trim() || null } });
   }
 }

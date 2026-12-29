@@ -1,89 +1,65 @@
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">Skip to content</a>
 
-<div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed">
-
-  <aside class="sidebar">
-    <a routerLink="/dashboard" class="brand">
-      <div class="brand-icon">T</div>
-      @if (!sidebarCollapsed) {
-        <span class="brand-name">TrustLens</span>
-      }
+<div class="shell" [class.collapsed]="preferences.value().sidebarCollapsed" [class.menu-open]="menuOpen()">
+  <aside class="sidebar no-print" id="sidebar">
+    <a routerLink="/dashboard" class="brand" aria-label="TrustLens dashboard">
+      <app-brand-mark />
+      <span class="label">
+        <strong>TrustLens</strong>
+        <small>Analyze • Investigate • Stay safe</small>
+      </span>
     </a>
 
-    <div class="sidebar-section">
-      @if (!sidebarCollapsed) {
-        <span class="section-label">WORKSPACE</span>
+    <nav aria-label="Main">
+      @for (item of navigation; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+           class="nav-item" [title]="item.label">
+          <lucide-icon [img]="item.icon" [size]="19" />
+          <span class="label">{{ item.label }}</span>
+        </a>
       }
+    </nav>
 
-      <nav class="navigation">
-        <a routerLink="/dashboard" routerLinkActive="active"
-           class="nav-item">
-          <span class="nav-icon">◫</span>
-          @if (!sidebarCollapsed) { <span>Dashboard</span> }
-        </a>
-
-        <a routerLink="/scanner" routerLinkActive="active"
-           class="nav-item">
-          <span class="nav-icon">⌕</span>
-          @if (!sidebarCollapsed) { <span>URL Scanner</span> }
-        </a>
-
-        <a routerLink="/investigations" routerLinkActive="active"
-           class="nav-item">
-          <span class="nav-icon">◎</span>
-          @if (!sidebarCollapsed) { <span>Investigations</span> }
-        </a>
-
-        <a routerLink="/reports" routerLinkActive="active"
-           class="nav-item">
-          <span class="nav-icon">▤</span>
-          @if (!sidebarCollapsed) { <span>Reports</span> }
-        </a>
-      </nav>
+    <div class="promise label">
+      <lucide-icon [img]="icons.ShieldCheck" [size]="26" />
+      <p>Smarter security.<br />Greater confidence.</p>
     </div>
 
-    <div class="sidebar-bottom">
-      <a routerLink="/settings" routerLinkActive="active"
-         class="nav-item">
-        <span class="nav-icon">⚙</span>
-        @if (!sidebarCollapsed) { <span>Settings</span> }
-      </a>
-
-      @if (!sidebarCollapsed) {
-        <div class="sidebar-footer">
-          <div class="user-avatar">TL</div>
-          <div class="user-info">
-            <strong>TrustLens User</strong>
-            <span>Workspace</span>
-          </div>
-        </div>
-      }
-    </div>
+    <a routerLink="/settings" class="profile" title="Profile settings">
+      <span class="avatar">{{ preferences.initials() }}</span>
+      <span class="label">
+        <strong>{{ preferences.value().displayName }}</strong>
+        <small>{{ preferences.value().role }}</small>
+      </span>
+    </a>
   </aside>
 
-  <div class="main-area">
-    <header class="topbar">
-      <div class="topbar-left">
-        <button class="icon-button" (click)="toggleSidebar()"
-                aria-label="Toggle sidebar">
-          ☰
-        </button>
-        <span class="breadcrumb">Workspace</span>
-      </div>
+  <button type="button" class="scrim no-print" aria-label="Close menu" (click)="menuOpen.set(false)"></button>
 
-      <div class="topbar-right">
-        <span class="environment-badge">
-          <span class="status-dot"></span>
-          Local environment
-        </span>
-        <button class="icon-button notification-button"
-                aria-label="Notifications">♧</button>
-        <div class="header-avatar">TL</div>
-      </div>
+  <div class="main">
+    <header class="topbar no-print">
+      <button type="button" class="icon-button mobile-only" aria-label="Open menu" aria-controls="sidebar"
+              [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(true)">
+        <lucide-icon [img]="icons.Menu" [size]="19" />
+      </button>
+      <button type="button" class="icon-button desktop-only" (click)="toggleSidebar()"
+              [attr.aria-label]="preferences.value().sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+        <lucide-icon [img]="preferences.value().sidebarCollapsed ? icons.PanelLeftOpen : icons.PanelLeftClose" [size]="19" />
+      </button>
+
+      <form class="search" role="search" (submit)="search($event, term.value)">
+        <lucide-icon [img]="icons.Search" [size]="17" />
+        <input #term type="search" placeholder="Search investigations, domains…" aria-label="Search investigations" />
+      </form>
+
+      <span class="api-status" role="status" [attr.data-state]="apiState()">
+        <i></i>
+        <span>{{ apiState() === 'online' ? 'API online' : apiState() === 'offline' ? 'API unreachable' : 'Checking API…' }}</span>
+      </span>
     </header>
 
-    <main class="page-content">
+    <main #main id="main" tabindex="-1">
       <router-outlet />
     </main>
   </div>
-
 </div>

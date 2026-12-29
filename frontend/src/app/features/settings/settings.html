@@ -1,0 +1,81 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p>Preferences are saved in this browser. Server settings are read-only here.</p>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><h2><lucide-icon [img]="icons.SlidersHorizontal" [size]="17" /> General</h2></div>
+    <label class="setting">
+      <span><b>Display name</b><small>Shown in the sidebar and dashboard greeting.</small></span>
+      <input class="field" maxlength="60" [value]="preferences.value().displayName"
+             (change)="preferences.update({ displayName: $any($event.target).value })" />
+    </label>
+    <label class="setting">
+      <span><b>Role</b></span>
+      <input class="field" maxlength="60" [value]="preferences.value().role"
+             (change)="preferences.update({ role: $any($event.target).value })" />
+    </label>
+    <label class="setting">
+      <span><b>Collapse sidebar</b><small>Show icons only on wide screens.</small></span>
+      <input type="checkbox" [checked]="preferences.value().sidebarCollapsed"
+             (change)="preferences.update({ sidebarCollapsed: $any($event.target).checked })" />
+    </label>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2><lucide-icon [img]="icons.ScanSearch" [size]="17" /> Scanner</h2></div>
+    <label class="setting">
+      <span><b>AI result refresh</b><small>How often an open report checks for a pending explanation.</small></span>
+      <select class="field" (change)="preferences.update({ aiRefreshSeconds: +$any($event.target).value })">
+        @for (seconds of [2, 5, 10]; track seconds) {
+          <option [value]="seconds" [selected]="preferences.value().aiRefreshSeconds === seconds">Every {{ seconds }} seconds</option>
+        }
+      </select>
+    </label>
+    <div class="setting">
+      <span><b>Risk thresholds</b><small>Score ranges applied by the server.</small></span>
+      <div class="levels">
+        <span class="badge" data-level="low">Low 0–19</span>
+        <span class="badge" data-level="moderate">Moderate 20–39</span>
+        <span class="badge" data-level="high">High 40–69</span>
+        <span class="badge" data-level="critical">Critical 70–100</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2><lucide-icon [img]="icons.Sparkles" [size]="17" /> AI configuration</h2></div>
+    <div class="setting">
+      <span><b>Explanation model</b><small>From the latest scan that used one.</small></span>
+      <code class="mono">{{ model() ?? 'Not observed yet' }}</code>
+    </div>
+    <p class="muted small">
+      Set <code>OLLAMA_MODEL</code>, <code>OLLAMA_TIMEOUT</code> and <code>OLLAMA_NUM_THREAD</code> in the
+      backend environment (docker-compose.yml), then recreate the backend container.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2><lucide-icon [img]="icons.Database" [size]="17" /> Threat intelligence</h2></div>
+    <div class="setting">
+      <span><b>Provider</b><small>Malware distribution URL database.</small></span>
+      <span>{{ latestIntel()?.provider ?? 'URLhaus' }}</span>
+    </div>
+    <div class="setting">
+      <span><b>Last lookup</b><small>Result status of the most recent scan.</small></span>
+      @if (latestIntel(); as intel) {
+        <span class="badge" [attr.data-level]="intel.status === 'unavailable' ? 'moderate' : 'low'">
+          {{ intel.status === 'unavailable' ? 'Unavailable' : 'Responding' }}
+        </span>
+      } @else {
+        <span class="muted">No scans yet</span>
+      }
+    </div>
+    <p class="muted small">
+      Set <code>URLHAUS_AUTH_KEY</code> in the root <code>.env</code> file. The key is never sent to the browser.
+    </p>
+  </section>
+</div>

@@ -1,49 +1,31 @@
 :root {
-  // Brand colors
-  --tl-primary: #2563eb;
-  --tl-secondary: #06b6d4;
-  --tl-tertiary: #8b5cf6;
+  --tl-bg: #0b1120;
+  --tl-sidebar: #101827;
+  --tl-surface: #151f30;
+  --tl-surface-2: #1b2740;
+  --tl-input: #0f1829;
 
-  // Application backgrounds
-  --tl-bg: #f8fafc;
-  --tl-surface: #ffffff;
-  --tl-surface-secondary: #f1f5f9;
+  --tl-primary: #3b82f6;
+  --tl-primary-strong: #2563eb; // button fill: 4.5:1+ with white text
+  --tl-primary-soft: rgba(59, 130, 246, 0.14);
+  --tl-accent: #06b6d4;
+  --tl-link: #7db0ff;
 
-  // Text
-  --tl-text-primary: #0f172a;
-  --tl-text-secondary: #64748b;
-  --tl-text-muted: #94a3b8;
+  --tl-text: #f8fafc;
+  --tl-text-2: #94a3b8;
 
-  // Borders
-  --tl-border: #e2e8f0;
-  --tl-border-strong: #cbd5e1;
+  --tl-border: #243149;
+  --tl-border-strong: #33425f;
 
-  // Risk indicators
-  --tl-risk-safe: #16a34a;
-  --tl-risk-low: #65a30d;
-  --tl-risk-medium: #d97706;
-  --tl-risk-high: #ea580c;
-  --tl-risk-critical: #dc2626;
+  --tl-critical: #ef4444;
+  --tl-high: #f97316;
+  --tl-moderate: #eab308;
+  --tl-low: #22c55e;
 
-  // Typography
-  --tl-font-family: Inter, Roboto, sans-serif;
+  --tl-font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  --tl-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  // Spacing
-  --tl-space-1: 4px;
-  --tl-space-2: 8px;
-  --tl-space-3: 12px;
-  --tl-space-4: 16px;
-  --tl-space-5: 20px;
-  --tl-space-6: 24px;
-  --tl-space-8: 32px;
-
-  // Shape
-  --tl-radius-sm: 6px;
-  --tl-radius-md: 10px;
-  --tl-radius-lg: 14px;
-  --tl-radius-xl: 20px;
-
-  // Shadows
-  --tl-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --tl-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --tl-radius-sm: 8px;
+  --tl-radius: 12px;
+  --tl-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
 }

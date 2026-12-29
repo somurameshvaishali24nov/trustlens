@@ -1,0 +1,91 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Security report</h1>
+      <p>{{ from() | date: 'mediumDate' }} – {{ generatedAt() | date: 'mediumDate' }}</p>
+    </div>
+    <div class="actions no-print">
+      <div class="segmented" role="group" aria-label="Report period">
+        @for (range of ranges; track range) {
+          <button type="button" [attr.aria-pressed]="days() === range" (click)="days.set(range)">{{ range }} days</button>
+        }
+      </div>
+      <button type="button" class="btn" (click)="exportCsv()" [disabled]="!scans().length">
+        <lucide-icon [img]="icons.Download" [size]="15" /> CSV
+      </button>
+      <button type="button" class="btn primary" (click)="print()">
+        <lucide-icon [img]="icons.Printer" [size]="15" /> Print / PDF
+      </button>
+    </div>
+  </header>
+
+  @if (history.error()) { <div class="alert" role="alert">{{ history.error() }}</div> }
+
+  @if (!history.loaded()) {
+    <div class="panel empty" role="status"><span class="spinner"></span> Loading report data…</div>
+  } @else {
+    <section class="totals">
+      <div class="panel"><strong>{{ summary().total }}</strong><span>Scans</span></div>
+      <div class="panel"><strong>{{ summary().flagged }}</strong><span>Threats (moderate+)</span></div>
+      <div class="panel"><strong>{{ summary().highRisk }}</strong><span>High or critical</span></div>
+      <div class="panel"><strong>{{ summary().listed }}</strong><span>Listed by URLhaus</span></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Scan trends</h2><span class="muted small">Scans per day</span></div>
+      <app-trend-chart [dates]="dates()" [series]="trend()" style="--chart-height: 220px" />
+    </section>
+
+    <div class="pair">
+      <section class="panel">
+        <div class="panel-head"><h2>Threat distribution by risk level</h2></div>
+        <app-risk-distribution [counts]="summary().byLevel" />
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Most frequent indicators</h2></div>
+        @if (findings().length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Indicator</th><th>Severity</th><th>Scans</th><th>Share</th></tr></thead>
+              <tbody>
+                @for (item of findings(); track item.code) {
+                  <tr>
+                    <td>{{ item.title }}</td>
+                    <td><span class="badge" [attr.data-level]="item.severity">{{ item.severity }}</span></td>
+                    <td>{{ item.count }}</td>
+                    <td>{{ item.share | number: '1.0-0' }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty">No findings in this period.</div>
+        }
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Daily activity</h2></div>
+      @if (activeDays().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Scans</th><th>Threats</th><th>High or critical</th></tr></thead>
+            <tbody>
+              @for (day of activeDays(); track day.date.getTime()) {
+                <tr><td>{{ day.date | date: 'mediumDate' }}</td><td>{{ day.total }}</td><td>{{ day.flagged }}</td><td>{{ day.highRisk }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty">No scans in this period.</div>
+      }
+    </section>
+
+    <p class="muted small">
+      Ratings come from configured risk rules and the URLhaus database. A low rating does not guarantee that a URL is safe.
+    </p>
+  }
+</div>

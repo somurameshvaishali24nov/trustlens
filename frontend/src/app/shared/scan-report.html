@@ -1,0 +1,183 @@
+<article class="report">
+  <section class="panel summary" [attr.data-level]="scan().risk_level">
+    <app-risk-gauge [score]="scan().risk_score" [level]="scan().risk_level" />
+
+    <div class="verdict">
+      <h2>{{ verdict() }}</h2>
+      <p>{{ scan().summary || 'No summary is available for this scan.' }}</p>
+      <dl>
+        <dt>URL</dt><dd class="mono">{{ scan().target }}</dd>
+        @if (urlScan(); as url) { <dt>Domain</dt><dd class="mono">{{ url.hostname }}</dd> }
+        <dt>Scanned</dt><dd>{{ scan().created_at | date: 'medium' }}</dd>
+        <dt>Scan ID</dt><dd>#{{ scan().id }} · {{ scan().status }}</dd>
+      </dl>
+    </div>
+
+    <button type="button" class="btn no-print" (click)="print()">
+      <lucide-icon [img]="icons.Printer" [size]="16" /> Print / PDF
+    </button>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3><lucide-icon [img]="icons.ShieldAlert" [size]="17" /> Security findings</h3>
+      <span class="muted small">{{ assessment()?.findings?.length ?? 0 }} found</span>
+    </div>
+
+    @if (assessment(); as risk) {
+      @for (finding of risk.findings; track finding.code) {
+        <div class="finding" [attr.data-level]="finding.severity">
+          <div>
+            <div class="finding-title">
+              <strong>{{ finding.title }}</strong>
+              <span class="badge">{{ finding.severity }}</span>
+            </div>
+            <p>{{ finding.description }}</p>
+            <code class="muted">{{ finding.code }}</code>
+          </div>
+          <span class="points" title="Points added to the risk score">+{{ finding.points }}</span>
+        </div>
+      } @empty {
+        <div class="note">
+          <lucide-icon [img]="icons.ShieldCheck" [size]="20" />
+          <p><strong>No configured risk indicators detected.</strong> This does not guarantee that the URL is safe.</p>
+        </div>
+      }
+    } @else {
+      <div class="empty">Risk assessment information is unavailable.</div>
+    }
+  </section>
+
+  <div class="columns">
+    <section class="panel">
+      <div class="panel-head">
+        <h3><lucide-icon [img]="icons.Database" [size]="17" /> Threat intelligence</h3>
+        @if (intel(); as info) {
+          <span class="badge" [attr.data-level]="info.status === 'listed' ? 'critical' : info.status === 'not_listed' ? 'low' : 'moderate'">
+            {{ intelLabels[info.status] }}
+          </span>
+        }
+      </div>
+      @if (intel(); as info) {
+        <p class="muted">{{ info.message }}</p>
+        <dl>
+          <dt>Provider</dt><dd>{{ info.provider }}</dd>
+          @if (info.threat) { <dt>Threat</dt><dd>{{ info.threat }}</dd> }
+          @if (info.url_status) { <dt>URL status</dt><dd>{{ info.url_status }}</dd> }
+          @if (info.date_added) { <dt>Date added</dt><dd>{{ info.date_added }}</dd> }
+          @if (info.reference) { <dt>Reference</dt><dd class="mono">{{ info.reference }}</dd> }
+        </dl>
+        @if (info.tags.length) {
+          <div class="tags">@for (tag of info.tags; track tag) { <span>{{ tag }}</span> }</div>
+        }
+      } @else {
+        <div class="empty">Threat intelligence information is unavailable.</div>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h3><lucide-icon [img]="icons.Globe" [size]="17" /> URL evidence</h3></div>
+      @if (urlScan(); as url) {
+        <dl>
+          <dt>Original URL</dt><dd class="mono">{{ url.original_url }}</dd>
+          <dt>Normalized URL</dt><dd class="mono">{{ url.normalized_url }}</dd>
+          <dt>Hostname</dt><dd class="mono">{{ url.hostname }}</dd>
+        </dl>
+      } @else {
+        <div class="empty">URL information is unavailable.</div>
+      }
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3><lucide-icon [img]="icons.Sparkles" [size]="17" /> AI explanation</h3>
+      @if (ai()?.model; as model) { <span class="muted small">{{ model }}</span> }
+    </div>
+
+    @if (ai(); as explanation) {
+      @switch (explanation.status) {
+        @case ('pending') {
+          <div class="note" role="status">
+            <span class="spinner"></span>
+            <p>
+              <strong>Generating AI explanation.</strong> The scan is complete; this section
+              refreshes automatically. It can take around half a minute on CPU.
+              @if (pollingMessage()) { <br />{{ pollingMessage() }} }
+            </p>
+          </div>
+        }
+        @case ('completed') {
+          @if (explanation.explanation) { <p class="explanation">{{ explanation.explanation }}</p> }
+          <div class="columns">
+            @if (explanation.key_observations.length) {
+              <div>
+                <h4>Key observations</h4>
+                <ul>@for (item of explanation.key_observations; track $index) { <li>{{ item }}</li> }</ul>
+              </div>
+            }
+            @if (explanation.potential_implications.length) {
+              <div>
+                <h4>Potential implications</h4>
+                <ul>@for (item of explanation.potential_implications; track $index) { <li>{{ item }}</li> }</ul>
+              </div>
+            }
+          </div>
+          <p class="muted small">AI-written text can be wrong. The score and findings above come from fixed rules.</p>
+        }
+        @default {
+          <div class="note">
+            <lucide-icon [img]="icons.TriangleAlert" [size]="20" />
+            <p>
+              <strong>{{ explanation.status === 'skipped' ? 'AI explanation not needed.' : 'AI explanation unavailable.' }}</strong>
+              {{ explanation.explanation }}
+            </p>
+          </div>
+        }
+      }
+    } @else {
+      <div class="empty">No AI explanation is available for this scan.</div>
+    }
+  </section>
+
+  @if (ai()?.recommended_actions?.length) {
+    <section class="panel">
+      <div class="panel-head"><h3><lucide-icon [img]="icons.ListChecks" [size]="17" /> Recommended actions</h3></div>
+      <ol>@for (item of ai()!.recommended_actions; track $index) { <li>{{ item }}</li> }</ol>
+    </section>
+  }
+
+  <section class="panel">
+    <div class="panel-head"><h3><lucide-icon [img]="icons.Network" [size]="17" /> Domain and DNS evidence</h3></div>
+    @if (urlScan()?.domain_analysis) {
+      @for (record of records(); track record[0]) {
+        <div class="dns">
+          <strong>{{ record[0] }}</strong>
+          <div>
+            @for (value of record[1]; track $index) { <code>{{ value }}</code> }
+            @empty { <span class="muted small">None returned</span> }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty">No DNS records were returned.</div>
+      }
+      @if (dnsErrors().length) {
+        <h4>DNS lookup errors</h4>
+        @for (error of dnsErrors(); track error[0]) {
+          <div class="dns"><strong>{{ error[0] }}</strong><span class="muted">{{ error[1] }}</span></div>
+        }
+      }
+    } @else {
+      <div class="empty">DNS analysis is unavailable.</div>
+    }
+  </section>
+
+  <section class="panel limitations">
+    <div class="panel-head"><h3><lucide-icon [img]="icons.FileSearch" [size]="17" /> Limitations</h3></div>
+    <ul>
+      @for (item of ai()?.limitations; track $index) { <li>{{ item }}</li> }
+      <li>A low risk score or absence from a threat intelligence database does not guarantee that a URL is safe.</li>
+      <li>This scan analyzes URL structure, DNS records, configured risk rules and URLhaus. It does not visit the website or check its certificate or content.</li>
+    </ul>
+  </section>
+</article>

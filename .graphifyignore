@@ -1,0 +1,7 @@
+.claude/
+.idea/
+**/.vscode/
+**/tsconfig*.json
+frontend/angular.json
+frontend/package.json
+frontend/proxy.conf.json

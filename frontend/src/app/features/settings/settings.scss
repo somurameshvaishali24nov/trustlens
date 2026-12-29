@@ -1,0 +1,21 @@
+:host { display: block; max-width: 820px; margin: 0 auto; }
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 13px 0;
+  border-top: 1px solid var(--tl-border);
+  font-size: 14px;
+
+  b { display: block; font-weight: 600; }
+  small { display: block; color: var(--tl-text-2); font-size: 13px; }
+  .field { max-width: 280px; }
+}
+
+input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--tl-primary); }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; }
+p { margin: 8px 0 0; }
+code { font-family: var(--tl-mono); }
