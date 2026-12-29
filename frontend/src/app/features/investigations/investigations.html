@@ -2,7 +2,7 @@
   <header class="page-head">
     <div>
       <h1>Investigations</h1>
-      <p>Every URL analysis, newest first.</p>
+      <p>Every analysis, newest first.</p>
     </div>
     <button type="button" class="btn" (click)="history.refresh()" [disabled]="history.loading()">
       <lucide-icon [img]="icons.RefreshCw" [size]="15" /> Refresh
@@ -13,9 +13,13 @@
     <div class="filters">
       <label class="search">
         <lucide-icon [img]="icons.Search" [size]="16" />
-        <input type="search" placeholder="Filter by URL or domain" aria-label="Filter by URL or domain"
+        <input type="search" placeholder="Filter by target or domain" aria-label="Filter by target or domain"
                [value]="query()" (input)="query.set($any($event.target).value)" />
       </label>
+      <select class="field" aria-label="Filter by type" (change)="type.set($any($event.target).value)">
+        <option value="">All types</option>
+        @for (option of types; track option[0]) { <option [value]="option[0]">{{ option[1] }}</option> }
+      </select>
       <select class="field" aria-label="Filter by risk level" (change)="level.set($any($event.target).value)">
         <option value="">All risk levels</option>
         @for (option of levels; track option) { <option [value]="option">{{ option }}</option> }
@@ -34,7 +38,7 @@
         <table class="table">
           <thead>
             <tr>
-              <th>URL / domain</th><th>Severity</th><th>Score</th><th>Findings</th>
+              <th>Target</th><th>Type</th><th>Severity</th><th>Score</th><th>Findings</th>
               <th>Threat intel</th><th>Status</th><th>Scanned</th><th><span class="sr">Actions</span></th>
             </tr>
           </thead>
@@ -45,6 +49,7 @@
                   <a [routerLink]="['/investigations', scan.id]">{{ scan.target }}</a>
                   <small class="muted">{{ hostname(scan) }}</small>
                 </td>
+                <td>{{ typeLabels[scan.scan_type] }}</td>
                 <td><span class="badge" [attr.data-level]="scan.risk_level">{{ scan.risk_level ?? 'unrated' }}</span></td>
                 <td>{{ scan.risk_score ?? '—' }}</td>
                 <td>{{ findingCount(scan) }}</td>

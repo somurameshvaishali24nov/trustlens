@@ -17,6 +17,22 @@ export const routes: Routes = [
     loadComponent: () => import('./features/scanner/scanner').then(m => m.Scanner)
   },
   {
+    path: 'message-scanner',
+    title: 'Message Scanner · TrustLens',
+    loadComponent: () =>
+      import('./features/analyzers/message-scanner').then(m => m.MessageScanner)
+  },
+  {
+    path: 'email-scanner',
+    title: 'Email Scanner · TrustLens',
+    loadComponent: () => import('./features/analyzers/email-scanner').then(m => m.EmailScanner)
+  },
+  {
+    path: 'phone-scanner',
+    title: 'Phone Scanner · TrustLens',
+    loadComponent: () => import('./features/analyzers/phone-scanner').then(m => m.PhoneScanner)
+  },
+  {
     path: 'investigations',
     title: 'Investigations · TrustLens',
     loadComponent: () =>

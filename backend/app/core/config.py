@@ -7,6 +7,9 @@ class Settings(BaseSettings):
 
     URLHAUS_AUTH_KEY: str | None = None
 
+    # Phone reputation; "none" reports reputation as unavailable.
+    PHONE_REPUTATION_PROVIDER: str = "none"
+
     # Ollama
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.2:1b"

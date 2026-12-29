@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
-  ChartColumn, ClipboardList, LayoutDashboard, LucideAngularModule, Menu,
-  PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings, ShieldCheck
+  ChartColumn, ClipboardList, LayoutDashboard, LucideAngularModule, Mail, Menu, MessageSquare,
+  PanelLeftClose, PanelLeftOpen, Phone, ScanSearch, Search, Settings, ShieldCheck
 } from 'lucide-angular';
 import { of, timer } from 'rxjs';
 import { catchError, filter, map, switchMap } from 'rxjs/operators';
@@ -30,11 +30,24 @@ export class App {
   };
 
   protected readonly navigation = [
-    { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { path: '/scanner', label: 'URL Scanner', icon: ScanSearch },
-    { path: '/investigations', label: 'Investigations', icon: ClipboardList },
-    { path: '/reports', label: 'Reports', icon: ChartColumn },
-    { path: '/settings', label: 'Settings', icon: Settings }
+    { heading: '', items: [{ path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
+    {
+      heading: 'Threat Analyzer',
+      items: [
+        { path: '/scanner', label: 'URL Scanner', icon: ScanSearch },
+        { path: '/phone-scanner', label: 'Phone Scanner', icon: Phone },
+        { path: '/email-scanner', label: 'Email Scanner', icon: Mail },
+        { path: '/message-scanner', label: 'Message Scanner', icon: MessageSquare }
+      ]
+    },
+    {
+      heading: 'Workspace',
+      items: [
+        { path: '/investigations', label: 'Investigations', icon: ClipboardList },
+        { path: '/reports', label: 'Reports & Analytics', icon: ChartColumn },
+        { path: '/settings', label: 'Settings', icon: Settings }
+      ]
+    }
   ];
 
   protected readonly menuOpen = signal(false);

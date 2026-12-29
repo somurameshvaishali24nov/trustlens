@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import documents, health, scans
+from app.api.v1.endpoints import analyzers, documents, health, scans
 from app.api.v1.endpoints import rag
 
 
@@ -16,6 +16,12 @@ api_router.include_router(
     scans.router,
     prefix="/scans",
     tags=["Scans"],
+)
+
+api_router.include_router(
+    analyzers.router,
+    prefix="/scans",
+    tags=["Analyzers"],
 )
 
 api_router.include_router(

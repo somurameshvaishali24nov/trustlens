@@ -32,6 +32,20 @@
     </section>
 
     <section class="panel">
+      <div class="panel-head"><h2>Analyses by type</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Type</th><th>Scans in period</th></tr></thead>
+          <tbody>
+            @for (item of byType(); track item.type) {
+              <tr><td>{{ typeLabels[item.type] }}</td><td>{{ item.count }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
       <div class="panel-head"><h2>Scan trends</h2><span class="muted small">Scans per day</span></div>
       <app-trend-chart [dates]="dates()" [series]="trend()" style="--chart-height: 220px" />
     </section>
@@ -85,7 +99,7 @@
     </section>
 
     <p class="muted small">
-      Ratings come from configured risk rules and the URLhaus database. A low rating does not guarantee that a URL is safe.
+      Ratings come from configured risk rules and the URLhaus database. A low rating does not guarantee that anything is safe or genuine.
     </p>
   }
 </div>

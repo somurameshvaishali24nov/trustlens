@@ -142,3 +142,13 @@ time { width: 58px; text-align: right; }
 @media (max-width: 560px) {
   .metrics { grid-template-columns: minmax(0, 1fr); }
 }
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+
+  a { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; color: var(--tl-text); text-decoration: none; }
+  a:hover { border-color: var(--tl-primary); }
+  strong { font-size: 20px; }
+}

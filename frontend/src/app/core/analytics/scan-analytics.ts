@@ -1,4 +1,4 @@
-import { FindingSeverity, RiskFinding, RiskLevel, ScanResponse } from '../models/scan.model';
+import { FindingSeverity, RiskFinding, RiskLevel, ScanResponse, ScanType } from '../models/scan.model';
 
 export const RISK_LEVELS: RiskLevel[] = ['low', 'moderate', 'high', 'critical'];
 
@@ -46,6 +46,12 @@ export const isHighRisk = (scan: ScanResponse): boolean =>
 
 export const findingsOf = (scan: ScanResponse): RiskFinding[] =>
   scan.scan_result?.risk_assessment?.findings ?? [];
+
+export const countByType = (scans: ScanResponse[]): { type: ScanType; count: number }[] =>
+  (['url', 'message', 'email', 'phone'] as ScanType[]).map(type => ({
+    type,
+    count: scans.filter(scan => scan.scan_type === type).length
+  }));
 
 export function summarize(scans: ScanResponse[]): ScanSummary {
   const byLevel: Record<RiskLevel, number> = { low: 0, moderate: 0, high: 0, critical: 0 };
@@ -173,12 +179,13 @@ function csvCell(value: unknown): string {
 }
 
 export function toCsv(scans: ScanResponse[]): string {
-  const header = ['id', 'created_at', 'target', 'hostname', 'risk_score', 'risk_level',
+  const header = ['id', 'created_at', 'type', 'target', 'hostname', 'risk_score', 'risk_level',
     'status', 'threat_intelligence', 'findings'];
 
   const rows = scans.map(scan => [
     scan.id,
     scan.created_at,
+    scan.scan_type,
     scan.target,
     scan.scan_result?.url_scan?.hostname,
     scan.risk_score,

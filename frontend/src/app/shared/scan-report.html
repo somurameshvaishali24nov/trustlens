@@ -6,7 +6,7 @@
       <h2>{{ verdict() }}</h2>
       <p>{{ scan().summary || 'No summary is available for this scan.' }}</p>
       <dl>
-        <dt>URL</dt><dd class="mono">{{ scan().target }}</dd>
+        <dt>{{ typeLabel() }}</dt><dd class="mono">{{ scan().target }}</dd>
         @if (urlScan(); as url) { <dt>Domain</dt><dd class="mono">{{ url.hostname }}</dd> }
         <dt>Scanned</dt><dd>{{ scan().created_at | date: 'medium' }}</dd>
         <dt>Scan ID</dt><dd>#{{ scan().id }} · {{ scan().status }}</dd>
@@ -40,7 +40,7 @@
       } @empty {
         <div class="note">
           <lucide-icon [img]="icons.ShieldCheck" [size]="20" />
-          <p><strong>No configured risk indicators detected.</strong> This does not guarantee that the URL is safe.</p>
+          <p><strong>No configured risk indicators detected.</strong> This does not guarantee that the {{ subject() }} is safe or genuine.</p>
         </div>
       }
     } @else {
@@ -48,6 +48,7 @@
     }
   </section>
 
+  @if (scan().scan_type === 'url') {
   <div class="columns">
     <section class="panel">
       <div class="panel-head">
@@ -88,6 +89,9 @@
       }
     </section>
   </div>
+  } @else if (result(); as data) {
+    <app-investigation-evidence [result]="data" />
+  }
 
   <section class="panel">
     <div class="panel-head">
@@ -147,6 +151,7 @@
     </section>
   }
 
+  @if (scan().scan_type === 'url') {
   <section class="panel">
     <div class="panel-head"><h3><lucide-icon [img]="icons.Network" [size]="17" /> Domain and DNS evidence</h3></div>
     @if (urlScan()?.domain_analysis) {
@@ -171,13 +176,19 @@
       <div class="empty">DNS analysis is unavailable.</div>
     }
   </section>
+  }
 
   <section class="panel limitations">
     <div class="panel-head"><h3><lucide-icon [img]="icons.FileSearch" [size]="17" /> Limitations</h3></div>
     <ul>
       @for (item of ai()?.limitations; track $index) { <li>{{ item }}</li> }
-      <li>A low risk score or absence from a threat intelligence database does not guarantee that a URL is safe.</li>
-      <li>This scan analyzes URL structure, DNS records, configured risk rules and URLhaus. It does not visit the website or check its certificate or content.</li>
+      @if (scan().scan_type === 'url') {
+        <li>A low risk score or absence from a threat intelligence database does not guarantee that a URL is safe.</li>
+        <li>This scan analyzes URL structure, DNS records, configured risk rules and URLhaus. It does not visit the website or check its certificate or content.</li>
+      } @else {
+        <li>A low or missing rating does not show that the {{ subject() }} is safe or that its sender is genuine.</li>
+        <li>Detection uses fixed English-language rules and can miss unusual wording. Links are not visited and attachments are not opened.</li>
+      }
     </ul>
   </section>
 </article>

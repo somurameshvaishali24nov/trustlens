@@ -2,7 +2,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { Download, LucideAngularModule, Printer } from 'lucide-angular';
 
-import { dailySeries, summarize, toCsv, topFindings } from '../../core/analytics/scan-analytics';
+import { countByType, dailySeries, summarize, toCsv, topFindings } from '../../core/analytics/scan-analytics';
+import { SCAN_TYPE_LABELS } from '../../core/models/scan.model';
 import { ScanHistory } from '../../core/services/scan-history.service';
 import { RiskDistribution } from '../../shared/risk-distribution';
 import { TrendChart } from '../../shared/trend-chart';
@@ -18,6 +19,7 @@ export class Reports {
 
   protected readonly icons = { Download, Printer };
   protected readonly ranges = [7, 30, 90];
+  protected readonly typeLabels = SCAN_TYPE_LABELS;
   protected readonly days = signal(30);
   protected readonly generatedAt = signal(new Date());
 
@@ -31,6 +33,7 @@ export class Reports {
   protected readonly from = computed(() => this.series()[0].date);
 
   protected readonly summary = computed(() => summarize(this.scans()));
+  protected readonly byType = computed(() => countByType(this.scans()));
   protected readonly findings = computed(() => topFindings(this.scans(), 10));
   protected readonly dates = computed(() => this.series().map(day => day.date));
   protected readonly trend = computed(() => [

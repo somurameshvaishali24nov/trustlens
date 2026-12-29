@@ -60,6 +60,16 @@ export class ScanRunner {
     this.run(this.scanService.scanUrl(parsedUrl.href), onSuccess);
   }
 
+  /** Submit a message, email or phone analysis built by the caller. */
+  analyze(source: (api: ScanService) => ReturnType<ScanService['getScanById']>): void {
+    if (this.loading()) {
+      return;
+    }
+
+    this.reset();
+    this.run(source(this.scanService));
+  }
+
   load(scanId: number): void {
     this.reset();
     this.run(this.scanService.getScanById(scanId));
@@ -133,7 +143,7 @@ export function describeError(error: HttpErrorResponse): string {
       return detail.map(item => item.msg ?? 'Invalid input').join(', ');
     }
 
-    return 'The URL could not be processed. Please check the input.';
+    return 'The input could not be processed. Please check it and try again.';
   }
 
   if (error.status === 404) {

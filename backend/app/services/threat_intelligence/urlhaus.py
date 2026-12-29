@@ -6,6 +6,7 @@ from app.schemas.threat_intelligence import ThreatIntelResult
 
 
 URLHAUS_API_URL = "https://urlhaus-api.abuse.ch/v1/url/"
+URLHAUS_HOST_API_URL = "https://urlhaus-api.abuse.ch/v1/host/"
 
 
 def check_urlhaus(url: str) -> ThreatIntelResult:
@@ -68,3 +69,41 @@ def check_urlhaus(url: str) -> ThreatIntelResult:
             "This URL is listed in URLhaus as a malware distribution URL."
         ),
     )
+
+
+def check_urlhaus_host(host: str) -> ThreatIntelResult:
+    """Whether URLhaus lists malware URLs on a domain."""
+
+    def result(status: str, message: str) -> ThreatIntelResult:
+        return ThreatIntelResult(
+            provider="URLhaus", status=status, message=message
+        )
+
+    api_key = settings.URLHAUS_AUTH_KEY
+
+    if not api_key:
+        return result("unavailable", "URLhaus API key is not configured.")
+
+    try:
+        response = httpx.post(
+            URLHAUS_HOST_API_URL,
+            data={"host": host},
+            headers={"Auth-Key": api_key},
+            timeout=8.0,
+        )
+        response.raise_for_status()
+        query_status = response.json().get("query_status")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return result("unavailable", "URLhaus could not be reached.")
+
+    if query_status == "ok":
+        return result("listed", "URLhaus lists malware URLs on this domain.")
+
+    if query_status == "no_results":
+        return result(
+            "not_listed",
+            "URLhaus has no listing for this domain. This does not "
+            "establish that it is safe.",
+        )
+
+    return result("unavailable", "URLhaus returned an unexpected status.")

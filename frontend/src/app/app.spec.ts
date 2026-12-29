@@ -19,6 +19,6 @@ describe('App', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('.brand')?.textContent).toContain('TrustLens');
-    expect(element.querySelectorAll('nav a')).toHaveLength(5);
+    expect(element.querySelectorAll('nav a')).toHaveLength(8);
   });
 });

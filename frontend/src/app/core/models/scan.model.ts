@@ -1,5 +1,12 @@
 
-export type ScanType = 'url' | 'message';
+export type ScanType = 'url' | 'message' | 'email' | 'phone';
+
+export const SCAN_TYPE_LABELS: Record<ScanType, string> = {
+  url: 'URL',
+  message: 'Message',
+  email: 'Email',
+  phone: 'Phone'
+};
 
 export type ScanStatus = 'pending' | 'completed' | 'failed';
 
@@ -26,6 +33,13 @@ export type AIExplanationStatus =
 export interface ScanRequest {
   target: string;
   scan_type: ScanType;
+}
+
+export interface PhoneScanRequest {
+  number: string;
+  default_region: string;
+  claimed_organization: string | null;
+  call_description: string | null;
 }
 
 export interface DomainAnalysis {
@@ -78,10 +92,68 @@ export interface AIExplanation {
   finding_codes: string[];
 }
 
+export interface LinkAnalysis {
+  url: string;
+  hostname: string | null;
+  status: 'analyzed' | 'rejected';
+  note: string | null;
+  risk_score: number | null;
+  risk_level: RiskLevel | null;
+  findings: RiskFinding[];
+  threat_intelligence: ThreatIntelResult | null;
+}
+
+export interface PhoneCheck {
+  number: string;
+  valid: boolean;
+  region: string | null;
+  location: string | null;
+  number_type: string;
+  carrier: string | null;
+  reputation: { provider: string; status: ThreatIntelStatus; message: string };
+  findings: RiskFinding[];
+}
+
+/** What a message and an email analysis have in common. */
+export interface ContentAnalysis {
+  links: LinkAnalysis[];
+  links_not_checked: number;
+  phone_numbers: string[];
+  /** Absent on scans saved before phone checks existed. */
+  phone_checks?: PhoneCheck[];
+  amounts: string[];
+  claimed_organizations: string[];
+}
+
+export interface MessageAnalysis extends ContentAnalysis {
+  character_count: number;
+}
+
+export interface EmailAnalysis extends ContentAnalysis {
+  sender: {
+    domain: string | null;
+    free_mail: boolean;
+    published_spf: string;
+    published_dmarc: string;
+    domain_reputation: string;
+  };
+  authentication: { available: boolean; spf: string | null; dkim: string | null; dmarc: string | null };
+  attachments: { extension: string; content_type: string; size: number }[];
+}
+
+export interface PhoneAnalysis {
+  check: PhoneCheck;
+  claimed_organizations: string[];
+  spoofing_warning: string;
+}
+
 export interface ScanResult {
-  url_scan: URLScanResult;
+  url_scan?: URLScanResult;
+  message_analysis?: MessageAnalysis;
+  email_analysis?: EmailAnalysis;
+  phone_analysis?: PhoneAnalysis;
   risk_assessment: RiskAssessment;
-  threat_intelligence: ThreatIntelResult;
+  threat_intelligence?: ThreatIntelResult;
   ai_explanation: AIExplanation;
 }
 

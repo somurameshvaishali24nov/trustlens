@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Eye, LucideAngularModule, RefreshCw, Search 
 import { map } from 'rxjs/operators';
 
 import { RISK_LEVELS, findingsOf } from '../../core/analytics/scan-analytics';
-import { ScanResponse } from '../../core/models/scan.model';
+import { SCAN_TYPE_LABELS, ScanResponse } from '../../core/models/scan.model';
 import { ScanHistory } from '../../core/services/scan-history.service';
 
 const PAGE_SIZE = 15;
@@ -24,6 +24,8 @@ export class Investigations {
 
   protected readonly icons = { ChevronLeft, ChevronRight, Eye, RefreshCw, Search };
   protected readonly levels = RISK_LEVELS;
+  protected readonly typeLabels = SCAN_TYPE_LABELS;
+  protected readonly types = Object.entries(SCAN_TYPE_LABELS);
 
   private readonly queryParam = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map(params => params.get('q') ?? '')),
@@ -32,13 +34,16 @@ export class Investigations {
   /** Follows the top-bar search, and stays editable here. */
   protected readonly query = linkedSignal(() => this.queryParam());
   protected readonly level = signal('');
+  protected readonly type = signal('');
 
   protected readonly filtered = computed(() => {
     const query = this.query().trim().toLowerCase();
     const level = this.level();
+    const type = this.type();
 
     return this.history.scans().filter(scan =>
       (!level || scan.risk_level === level) &&
+      (!type || scan.scan_type === type) &&
       (!query || [scan.target, scan.normalized_url, this.hostname(scan)]
         .some(value => value?.toLowerCase().includes(query)))
     );
@@ -47,7 +52,7 @@ export class Investigations {
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
   /** Back to the first page whenever the filters change. */
   protected readonly page = linkedSignal({
-    source: () => [this.query(), this.level()],
+    source: () => [this.query(), this.level(), this.type()],
     computation: () => 0
   });
   protected readonly visible = computed(() =>

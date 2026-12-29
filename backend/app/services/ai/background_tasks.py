@@ -1,5 +1,6 @@
 
 import logging
+from collections.abc import Callable
 
 from sqlalchemy.orm import Session
 
@@ -9,7 +10,10 @@ from app.schemas.ai_explanation import AIExplanation
 from app.schemas.risk import RiskAssessment
 from app.schemas.threat_intelligence import ThreatIntelResult
 from app.schemas.url_scan import URLScanResult
-from app.services.ai.explanation_service import explain_url_scan
+from app.services.ai.explanation_service import (
+    explain_investigation,
+    explain_url_scan,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -20,6 +24,28 @@ def generate_ai_explanation_task(
     scan_result: URLScanResult,
     assessment: RiskAssessment,
     intelligence: ThreatIntelResult,
+) -> None:
+    _run_explanation_task(
+        scan_id,
+        lambda: explain_url_scan(scan_result, assessment, intelligence),
+    )
+
+
+def generate_investigation_explanation_task(
+    scan_id: int,
+    assessment: RiskAssessment,
+    intelligence: ThreatIntelResult | None,
+    subject: str,
+) -> None:
+    _run_explanation_task(
+        scan_id,
+        lambda: explain_investigation(assessment, intelligence, subject),
+    )
+
+
+def _run_explanation_task(
+    scan_id: int,
+    explain: Callable[[], AIExplanation],
 ) -> None:
     db: Session | None = None
 
@@ -32,11 +58,7 @@ def generate_ai_explanation_task(
         logger.info("Starting AI explanation for scan_id=%s", scan_id)
         print(f"[TrustLens] Calling AI explanation for scan_id={scan_id}", flush=True)
 
-        ai_explanation = explain_url_scan(
-            scan_result,
-            assessment,
-            intelligence,
-        )
+        ai_explanation = explain()
 
         print(
             f"[TrustLens] AI returned status={ai_explanation.status} "

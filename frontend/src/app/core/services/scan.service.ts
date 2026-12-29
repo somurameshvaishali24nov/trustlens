@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import {
+  PhoneScanRequest,
   ScanRequest,
   ScanResponse
 } from '../models/scan.model';
@@ -25,6 +26,28 @@ export class ScanService {
       this.apiUrl,
       request
     );
+  }
+
+  scanMessage(text: string): Observable<ScanResponse> {
+    return this.http.post<ScanResponse>(`${this.apiUrl}message`, { text });
+  }
+
+  scanEmail(content: string, sender: string, subject: string): Observable<ScanResponse> {
+    return this.http.post<ScanResponse>(`${this.apiUrl}email`, {
+      content,
+      sender: sender || null,
+      subject: subject || null
+    });
+  }
+
+  uploadEmail(file: File): Observable<ScanResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ScanResponse>(`${this.apiUrl}email/upload`, form);
+  }
+
+  scanPhone(request: PhoneScanRequest): Observable<ScanResponse> {
+    return this.http.post<ScanResponse>(`${this.apiUrl}phone`, request);
   }
 
   getScans(): Observable<ScanResponse[]> {

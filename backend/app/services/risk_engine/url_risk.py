@@ -2,7 +2,7 @@ import ipaddress
 import re
 from urllib.parse import urlsplit
 
-from app.schemas.risk import RiskAssessment, RiskFinding
+from app.schemas.risk import RiskAssessment, RiskFinding, RiskLevel
 from app.schemas.url_scan import URLScanResult
 from app.services.scanner.url_patterns import analyze_url_patterns
 from app.schemas.threat_intelligence import ThreatIntelResult
@@ -23,6 +23,16 @@ SUSPICIOUS_KEYWORDS = {
 }
 
 NON_STANDARD_PORTS = {8080, 8443, 8888, 3000, 5000, 8000}
+
+
+def risk_level_for(score: int) -> RiskLevel:
+    if score >= 70:
+        return "critical"
+    if score >= 40:
+        return "high"
+    if score >= 20:
+        return "moderate"
+    return "low"
 
 
 def assess_url_risk(scan: URLScanResult) -> RiskAssessment:
@@ -180,14 +190,7 @@ def assess_url_risk(scan: URLScanResult) -> RiskAssessment:
 
     score = min(score, 100)
 
-    if score >= 70:
-        level = "critical"
-    elif score >= 40:
-        level = "high"
-    elif score >= 20:
-        level = "moderate"
-    else:
-        level = "low"
+    level = risk_level_for(score)
 
     if findings:
         summary = (
@@ -237,14 +240,7 @@ def apply_threat_intelligence(
         assessment.score + finding.points,
     )
 
-    if score >= 70:
-        level = "critical"
-    elif score >= 40:
-        level = "high"
-    elif score >= 20:
-        level = "moderate"
-    else:
-        level = "low"
+    level = risk_level_for(score)
 
     summary = (
         "This URL is listed by URLhaus as a malware distribution URL. "

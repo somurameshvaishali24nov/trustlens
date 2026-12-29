@@ -1,6 +1,7 @@
 
 import json
 import logging
+import re
 
 from pydantic import ValidationError
 
@@ -95,6 +96,34 @@ Do not include text outside the JSON object.
 """
 
 
+# An investigation with findings must never be described as reassuring.
+REASSURANCE_CLAIMS = re.compile(
+    r"\b(?:is|are|appears?(?: to be)?|seems?(?: to be)?)\s+"
+    r"(?:likely\s+|probably\s+)?"
+    r"(?:not\s+(?:actually\s+|necessarily\s+)?"
+    r"(?:malicious|suspicious|harmful|dangerous|a\s+scam|fraudulent)"
+    r"|safe|legitimate|genuine|harmless|benign)\b"
+    r"|\b(?:does not|doesn't|do not)\s+(?:contain|include|involve|have|show)\s+"
+    r"(?:any\s+)?(?:malicious|harmful|suspicious|fraudulent)\b",
+    re.IGNORECASE,
+)
+
+
+# The model tends to read these as facts about the message itself, so they are
+# left out of investigation prompts. The report still lists them.
+LINK_TECHNICAL_CODES = {
+    "HTTP_NOT_HTTPS",
+    "SUSPICIOUS_URL_KEYWORDS",
+    "NO_ADDRESS_RECORDS",
+    "NON_STANDARD_PORT",
+    "EXCESSIVE_SUBDOMAINS",
+    "HEAVILY_ENCODED_URL",
+    "ENCODED_SPECIAL_CHARACTERS",
+    "PUNYCODE_DOMAIN",
+    "IP_ADDRESS_HOST",
+}
+
+
 def _build_threat_intelligence_limitations(
     intelligence: ThreatIntelResult,
 ) -> list[str]:
@@ -139,13 +168,11 @@ def explain_url_scan(
         for finding in assessment.findings
     ]
 
-    limitations = list(
-        deterministic.limitations
-    )
-
-    limitations.extend(
-        _build_threat_intelligence_limitations(intelligence)
-    )
+    # Provider caveats go first so the two-item cap cannot drop them.
+    limitations = [
+        *_build_threat_intelligence_limitations(intelligence),
+        *deterministic.limitations,
+    ]
 
     # Remove duplicate limitations and respect the response schema.
     limitations = list(dict.fromkeys(limitations))[:2]
@@ -212,9 +239,118 @@ def explain_url_scan(
         + json.dumps(evidence, ensure_ascii=False)
     )
 
+    return _generate_explanation(
+        SYSTEM_PROMPT,
+        user_prompt,
+        assessment,
+        intelligence,
+        deterministic_fields,
+        finding_codes,
+    )
+
+
+def explain_investigation(
+    assessment: RiskAssessment,
+    intelligence: ThreatIntelResult | None,
+    subject: str,
+) -> AIExplanation:
+    """
+    Explain a message, email or phone investigation.
+
+    Only deterministic findings reach the model, never the submitted content,
+    so instructions inside that content cannot influence it.
+    """
+
+    deterministic = build_deterministic_explanation(assessment)
+    finding_codes = [finding.code for finding in assessment.findings]
+    name = "phone number" if subject == "phone" else subject
+
+    limitations = [
+        *(
+            _build_threat_intelligence_limitations(intelligence)
+            if intelligence
+            else []
+        ),
+        (
+            "Caller ID can be faked, so this cannot show who actually called."
+            if subject == "phone"
+            else f"The sender of this {subject} cannot be verified from its content."
+        ),
+        *deterministic.limitations,
+    ]
+
+    deterministic_fields = {
+        "key_observations": deterministic.key_observations,
+        "potential_implications": deterministic.potential_implications,
+        "recommended_actions": deterministic.recommended_actions,
+        "limitations": list(dict.fromkeys(limitations))[:2],
+    }
+
+    if not assessment.findings:
+        return AIExplanation(
+            status="skipped",
+            model=None,
+            explanation=(
+                "The scan detected no configured scam indicators. That does "
+                f"not establish that the {name} is genuine or safe."
+            ),
+            key_observations=["No configured scam indicators were detected."],
+            potential_implications=[],
+            recommended_actions=[],
+            limitations=deterministic_fields["limitations"],
+            finding_codes=[],
+        )
+
+    explained = [
+        finding
+        for finding in assessment.findings
+        if finding.code not in LINK_TECHNICAL_CODES
+    ] or assessment.findings
+
+    evidence = {
+        "findings": [
+            {
+                "title": finding.title,
+                "description": finding.description,
+                "severity": finding.severity,
+            }
+            for finding in explained
+        ],
+        "link_reputation": intelligence.status if intelligence else "no links",
+    }
+
+    user_prompt = (
+        f"Explain the following {name} scan evidence in plain language "
+        "in at most three sentences. Explain only these findings. Do not "
+        f"judge whether the {name} is safe or malicious.\n\n"
+        "SCAN EVIDENCE:\n" + json.dumps(evidence, ensure_ascii=False)
+    )
+
+    return _generate_explanation(
+        SYSTEM_PROMPT.replace("URL scan evidence", "scan evidence"),
+        user_prompt,
+        assessment,
+        intelligence,
+        deterministic_fields,
+        finding_codes,
+        forbidden=REASSURANCE_CLAIMS,
+    )
+
+
+def _generate_explanation(
+    system_prompt: str,
+    user_prompt: str,
+    assessment: RiskAssessment,
+    intelligence: ThreatIntelResult | None,
+    deterministic_fields: dict,
+    finding_codes: list[str],
+    forbidden: re.Pattern[str] | None = None,
+) -> AIExplanation:
+    """Ask the model for prose, validate it, and fall back safely."""
+
     try:
         response_text = generate_chat_response(
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=system_prompt,
             user_prompt=user_prompt,
             response_format=EXPLANATION_RESPONSE_SCHEMA,
         )
@@ -238,6 +374,9 @@ def explain_url_scan(
                 "AI explanation must be a non-empty string."
             )
 
+        if forbidden and forbidden.search(explanation):
+            raise ValueError("AI explanation downplays the findings.")
+
         explanation_data = {
             "explanation": explanation,
             **deterministic_fields,
@@ -253,10 +392,11 @@ def explain_url_scan(
             assessment=assessment,
         )
 
-        validate_threat_intelligence_claims(
-            explanation_data=explanation_data,
-            intelligence=intelligence,
-        )
+        if intelligence:
+            validate_threat_intelligence_claims(
+                explanation_data=explanation_data,
+                intelligence=intelligence,
+            )
 
         return AIExplanation(
             status="completed",
@@ -268,12 +408,12 @@ def explain_url_scan(
 
     except OllamaError:
         logger.exception(
-            "Ollama failed while generating URL explanation."
+            "Ollama failed while generating the explanation."
         )
 
     except json.JSONDecodeError:
         logger.exception(
-            "Ollama returned invalid JSON for URL explanation."
+            "Ollama returned invalid JSON for the explanation."
         )
 
     except ValidationError:
@@ -283,7 +423,7 @@ def explain_url_scan(
 
     except (TypeError, ValueError):
         logger.exception(
-            "AI response failed URL explanation validation."
+            "AI response failed the explanation validation."
         )
 
     return AIExplanation(

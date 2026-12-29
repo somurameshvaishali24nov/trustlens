@@ -11,12 +11,15 @@
     </a>
 
     <nav aria-label="Main">
-      @for (item of navigation; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
-           class="nav-item" [title]="item.label">
-          <lucide-icon [img]="item.icon" [size]="19" />
-          <span class="label">{{ item.label }}</span>
-        </a>
+      @for (group of navigation; track group.heading) {
+        @if (group.heading) { <span class="nav-heading label">{{ group.heading }}</span> }
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+             class="nav-item" [title]="item.label">
+            <lucide-icon [img]="item.icon" [size]="19" />
+            <span class="label">{{ item.label }}</span>
+          </a>
+        }
       }
     </nav>
 

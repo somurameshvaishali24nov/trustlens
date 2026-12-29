@@ -2,7 +2,7 @@
   <header class="page-head">
     <div>
       <h1>Welcome back{{ preferences.firstName() ? ', ' + preferences.firstName() : '' }}</h1>
-      <p>Your AI-assisted URL threat intelligence workspace.</p>
+      <p>Your AI-assisted threat intelligence workspace.</p>
     </div>
   </header>
 
@@ -37,6 +37,15 @@
     }
   </section>
 
+  <nav class="types" aria-label="Analyses by type">
+    @for (item of byType(); track item.type) {
+      <a class="panel" [routerLink]="scannerPaths[item.type]">
+        <span class="muted small">{{ typeLabels[item.type] }} scans</span>
+        <strong>{{ history.loaded() ? item.count : '—' }}</strong>
+      </a>
+    }
+  </nav>
+
   <div class="grid">
     <section class="panel analyze">
       <div class="analyze-head">
@@ -61,7 +70,7 @@
             <span class="muted small">{{ runner.scan() ? 'Latest result' : 'Most recent scan' }}</span>
             <p>{{ scan.summary }}</p>
             <dl>
-              <dt>URL</dt><dd class="mono">{{ scan.target }}</dd>
+              <dt>{{ typeLabels[scan.scan_type] }}</dt><dd class="mono">{{ scan.target }}</dd>
               <dt>Scanned</dt><dd>{{ scan.created_at | date: 'medium' }}</dd>
             </dl>
           </div>

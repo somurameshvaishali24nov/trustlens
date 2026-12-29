@@ -415,3 +415,37 @@ def test_requests_schema_constrained_output(monkeypatch):
     schema = captured["response_format"]
     assert schema["required"] == ["explanation"]
     assert schema["additionalProperties"] is False
+
+
+def test_threat_intelligence_caveat_survives_multiple_findings(monkeypatch):
+    from app.services.ai import explanation_service
+
+    def fail(**kwargs):
+        raise explanation_service.OllamaError("offline")
+
+    monkeypatch.setattr(explanation_service, "generate_chat_response", fail)
+
+    finding = dict(description="d", severity="low", points=10, title="t")
+    assessment = RiskAssessment(
+        score=20,
+        level="moderate",
+        summary="s",
+        findings=[
+            RiskFinding(code="HTTP_NOT_HTTPS", **finding),
+            RiskFinding(code="URL_SHORTENER", **finding),
+        ],
+    )
+    result = explanation_service.explain_url_scan(
+        URLScanResult(
+            original_url="http://bit.ly/x",
+            normalized_url="http://bit.ly/x",
+            hostname="bit.ly",
+            domain_analysis=DomainAnalysis(
+                hostname="bit.ly", records={}, errors={}
+            ),
+        ),
+        assessment,
+        ThreatIntelResult(provider="URLhaus", status="unavailable", message="m"),
+    )
+
+    assert "could not be completed" in result.limitations[0]

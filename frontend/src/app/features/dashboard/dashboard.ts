@@ -7,9 +7,10 @@ import {
 } from 'lucide-angular';
 
 import {
-  dailySeries, findingsOf, isFlagged, isHighRisk, periodDelta, recentFindings,
+  countByType, dailySeries, findingsOf, isFlagged, isHighRisk, periodDelta, recentFindings,
   summarize, timeAgo, topFindings
 } from '../../core/analytics/scan-analytics';
+import { SCAN_TYPE_LABELS } from '../../core/models/scan.model';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { ScanHistory } from '../../core/services/scan-history.service';
 import { ScanRunner } from '../../core/services/scan-runner';
@@ -47,10 +48,15 @@ export class Dashboard {
     ShieldAlert, TriangleAlert, Zap
   };
   protected readonly timeAgo = timeAgo;
+  protected readonly typeLabels = SCAN_TYPE_LABELS;
+  protected readonly scannerPaths = {
+    url: '/scanner', message: '/message-scanner', email: '/email-scanner', phone: '/phone-scanner'
+  };
   protected readonly target = signal('');
 
   private readonly scans = this.history.scans;
   protected readonly summary = computed(() => summarize(this.scans()));
+  protected readonly byType = computed(() => countByType(this.scans()));
   private readonly series = computed(() => dailySeries(this.scans(), WINDOW_DAYS));
 
   protected readonly trendDates = computed(() => this.series().map(day => day.date));
@@ -66,7 +72,7 @@ export class Dashboard {
 
     return [
       {
-        label: 'Total scans', hint: 'All saved URL analyses', icon: ScanSearch, color: 'var(--tl-primary)',
+        label: 'Total scans', hint: 'All saved analyses', icon: ScanSearch, color: 'var(--tl-primary)',
         value: summary.total, percent: false,
         delta: periodDelta(scans, WINDOW_DAYS), points: spark(recent.map(d => d.total))
       },
@@ -76,7 +82,7 @@ export class Dashboard {
         delta: periodDelta(scans, WINDOW_DAYS, isFlagged), points: spark(recent.map(d => d.flagged))
       },
       {
-        label: 'High-risk URLs', hint: 'High or critical', icon: CircleAlert, color: 'var(--tl-high)',
+        label: 'High-risk results', hint: 'High or critical', icon: CircleAlert, color: 'var(--tl-high)',
         value: summary.highRisk, percent: false,
         delta: periodDelta(scans, WINDOW_DAYS, isHighRisk), points: spark(recent.map(d => d.highRisk))
       },

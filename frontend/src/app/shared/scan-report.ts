@@ -5,14 +5,22 @@ import {
   ShieldAlert, ShieldCheck, Sparkles, TriangleAlert
 } from 'lucide-angular';
 
-import { ScanResponse, ThreatIntelStatus } from '../core/models/scan.model';
+import { SCAN_TYPE_LABELS, ScanResponse, ScanType, ThreatIntelStatus } from '../core/models/scan.model';
+import { InvestigationEvidence } from './investigation-evidence';
 import { RiskGauge } from './risk-gauge';
 
+const SUBJECTS: Record<ScanType, string> = {
+  url: 'URL',
+  message: 'message',
+  email: 'email',
+  phone: 'phone number'
+};
+
 const VERDICTS = {
-  low: 'Low risk indicators',
-  moderate: 'Use caution with this URL',
-  high: 'This URL looks risky',
-  critical: 'Treat this URL as dangerous'
+  low: () => 'Low risk indicators',
+  moderate: (subject: string) => `Use caution with this ${subject}`,
+  high: (subject: string) => `This ${subject} looks risky`,
+  critical: (subject: string) => `Treat this ${subject} as dangerous`
 };
 
 const INTEL_LABELS: Record<ThreatIntelStatus, string> = {
@@ -24,7 +32,7 @@ const INTEL_LABELS: Record<ThreatIntelStatus, string> = {
 /** Full analysis report for one saved scan. Scanned URLs are never rendered as links. */
 @Component({
   selector: 'app-scan-report',
-  imports: [DatePipe, LucideAngularModule, RiskGauge],
+  imports: [DatePipe, InvestigationEvidence, LucideAngularModule, RiskGauge],
   templateUrl: './scan-report.html',
   styleUrl: './scan-report.scss'
 })
@@ -44,9 +52,19 @@ export class ScanReport {
   protected readonly assessment = computed(() => this.result()?.risk_assessment);
   protected readonly ai = computed(() => this.result()?.ai_explanation);
 
+  protected readonly typeLabel = computed(() => SCAN_TYPE_LABELS[this.scan().scan_type]);
+  protected readonly subject = computed(() => SUBJECTS[this.scan().scan_type]);
+
   protected readonly verdict = computed(() => {
     const level = this.scan().risk_level;
-    return level ? VERDICTS[level] : 'Risk level unavailable';
+
+    if (level) {
+      return VERDICTS[level](this.subject());
+    }
+
+    return this.scan().scan_type === 'phone'
+      ? 'Not enough information to rate this number'
+      : 'Risk level unavailable';
   });
 
   protected readonly records = computed(() =>

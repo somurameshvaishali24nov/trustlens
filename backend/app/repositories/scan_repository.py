@@ -74,3 +74,30 @@ def update_scan_ai_explanation(
 
 def get_scan_by_id(db: Session, scan_id: int) -> Scan | None:
     return db.get(Scan, scan_id)
+
+
+def create_investigation(
+    db: Session,
+    scan_type: str,
+    target: str,
+    risk_assessment: RiskAssessment,
+    scan_result: dict,
+    rated: bool = True,
+) -> Scan:
+    """Save a non-URL scan. The caller must not pass raw submitted content."""
+
+    scan = Scan(
+        target=target[:2048],
+        scan_type=scan_type,
+        status="completed",
+        risk_score=risk_assessment.score if rated else None,
+        risk_level=risk_assessment.level if rated else None,
+        summary=risk_assessment.summary,
+        scan_result=scan_result,
+    )
+
+    db.add(scan)
+    db.commit()
+    db.refresh(scan)
+
+    return scan
